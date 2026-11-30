@@ -2059,6 +2059,7 @@ mod s2732_find_a_good_subset_of_the_matrix;
 mod s2733_neither_minimum_nor_maximum;
 mod s2734_lexicographically_smallest_string_after_substring_operation;
 mod s2735_collecting_chocolates;
+mod s2736_maximum_sum_queries;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
