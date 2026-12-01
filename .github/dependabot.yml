@@ -6,8 +6,16 @@ updates:
       interval: weekly
     assignees:
       - tan-wei
+    allow:
+      - dependency-type: all
     ignore:
       - dependency-name: rand
+    groups:
+      cargo-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
