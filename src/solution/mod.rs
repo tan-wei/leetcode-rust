@@ -2063,6 +2063,7 @@ mod s2736_maximum_sum_queries;
 mod s2739_total_distance_traveled;
 mod s2740_find_the_value_of_the_partition;
 mod s2741_special_permutations;
+mod s2742_painting_the_walls;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
