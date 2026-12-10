@@ -2069,6 +2069,7 @@ mod s2745_construct_the_longest_new_string;
 mod s2746_decremental_string_concatenation;
 mod s2747_count_zero_request_servers;
 mod s2748_number_of_beautiful_pairs;
+mod s2749_minimum_operations_to_make_the_integer_zero;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
