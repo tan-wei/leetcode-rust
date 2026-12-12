@@ -9,9 +9,8 @@ use crate::fetcher::{CodeDefinition, Problem};
 use regex::Regex;
 use std::env;
 use std::fs;
-use std::fs::File;
 use std::io;
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::path::Path;
 
 use futures::executor::ThreadPool;
@@ -108,7 +107,7 @@ fn main() {
                         // not sure this can be async
                         async {
                             mod_file_addon.lock().unwrap().push(format!(
-                                "mod p{:04}_{};",
+                                "p{:04}_{}",
                                 problem.question_id,
                                 problem.title_slug.replace("-", "_")
                             ));
@@ -123,11 +122,10 @@ fn main() {
                 );
             }
             block_on(join_all(tasks));
-            let mut lib_file = fs::OpenOptions::new()
-                .append(true)
-                .open("./src/problem/mod.rs")
-                .unwrap();
-            writeln!(lib_file, "{}", mod_file_addon.lock().unwrap().join("\n"));
+            let mod_names = mod_file_addon.lock().unwrap();
+            if !mod_names.is_empty() {
+                insert_mods_sorted("./src/problem/mod.rs", &mod_names);
+            }
             break;
         } else {
             id = id_arg
@@ -324,20 +322,54 @@ fn deal_solving(id: &u32) {
     // rename/move file
     fs::rename(&file_path, &solution_path).unwrap();
     // remove from problem/mod.rs
-    let mod_file = "./src/problem/mod.rs";
-    let target_line = format!("mod {};", file_name);
-    let lines: Vec<String> = io::BufReader::new(File::open(mod_file).unwrap())
-        .lines()
-        .map(|x| x.unwrap())
-        .filter(|x| *x != target_line)
-        .collect();
-    fs::write(mod_file, format!("{}\n", lines.join("\n")));
+    remove_mod_sorted("./src/problem/mod.rs", &file_name);
     // insert into solution/mod.rs
-    let mut lib_file = fs::OpenOptions::new()
-        .append(true)
-        .open("./src/solution/mod.rs")
-        .unwrap();
-    writeln!(lib_file, "mod {};", solution_name);
+    insert_mods_sorted("./src/solution/mod.rs", &[&solution_name]);
+}
+
+fn mod_sort_key(line: &str) -> &str {
+    line.strip_prefix("mod ")
+        .and_then(|s| s.strip_suffix(';'))
+        .unwrap_or(line)
+}
+
+fn format_mod_lines(mut lines: Vec<String>) -> String {
+    lines.sort_by(|a, b| mod_sort_key(a).cmp(mod_sort_key(b)));
+    lines.dedup();
+    if lines.is_empty() {
+        "\n".to_string()
+    } else {
+        format!("{}\n", lines.join("\n"))
+    }
+}
+
+fn read_mod_lines(mod_file: &Path) -> Vec<String> {
+    fs::read_to_string(mod_file)
+        .unwrap()
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn insert_mods_sorted<P: AsRef<Path>, S: AsRef<str>>(mod_file: P, mod_names: &[S]) {
+    let mod_file = mod_file.as_ref();
+    let mut lines = read_mod_lines(mod_file);
+    for mod_name in mod_names {
+        lines.push(format!("mod {};", mod_name.as_ref()));
+    }
+    fs::write(mod_file, format_mod_lines(lines)).unwrap();
+}
+
+fn remove_mod_sorted<P: AsRef<Path>>(mod_file: P, mod_name: &str) {
+    let mod_file = mod_file.as_ref();
+    let target_line = format!("mod {};", mod_name);
+    let lines: Vec<String> = read_mod_lines(mod_file)
+        .into_iter()
+        .filter(|line| *line != target_line)
+        .collect();
+    fs::write(mod_file, format_mod_lines(lines)).unwrap();
 }
 
 fn deal_problem(problem: &Problem, code: &CodeDefinition, write_mod_file: bool) {
@@ -375,10 +407,81 @@ fn deal_problem(problem: &Problem, code: &CodeDefinition, write_mod_file: bool) 
     drop(file);
 
     if write_mod_file {
-        let mut lib_file = fs::OpenOptions::new()
-            .append(true)
-            .open("./src/problem/mod.rs")
-            .unwrap();
-        writeln!(lib_file, "mod {};", file_name);
+        insert_mods_sorted("./src/problem/mod.rs", &[&file_name]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_mod_file(name: &str, content: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = env::temp_dir().join(format!(
+            "leetcode_rust_{}_{}_{}.rs",
+            name,
+            std::process::id(),
+            nanos
+        ));
+        fs::write(&path, content).unwrap();
+        path
+    }
+
+    #[test]
+    fn test_insert_into_empty_mod_file() {
+        let path = temp_mod_file("empty_insert", "\n");
+        insert_mods_sorted(&path, &["p2752_example"]);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "mod p2752_example;\n");
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_insert_keeps_rustfmt_order() {
+        let path = temp_mod_file(
+            "sorted_insert",
+            "mod s2751_robot_collisions;\nmod s2855_minimum_right_shifts;\n",
+        );
+        insert_mods_sorted(&path, &["s2752_foo", "s0001_two_sum", "s2752_foo"]);
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "mod s0001_two_sum;\nmod s2751_robot_collisions;\nmod s2752_foo;\nmod s2855_minimum_right_shifts;\n"
+        );
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_mod_sort_key_ignores_semicolon() {
+        let formatted = format_mod_lines(vec![
+            "mod s0001_a0;".to_string(),
+            "mod s0001_a;".to_string(),
+            "mod s0001_a_b;".to_string(),
+        ]);
+        assert_eq!(formatted, "mod s0001_a;\nmod s0001_a0;\nmod s0001_a_b;\n");
+    }
+
+    #[test]
+    fn test_remove_last_mod_writes_single_newline() {
+        let path = temp_mod_file("remove_last", "\nmod p2752_example;\n");
+        remove_mod_sorted(&path, "p2752_example");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "\n");
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn test_remove_keeps_remaining_sorted() {
+        let path = temp_mod_file(
+            "remove_keep",
+            "mod p2855_b;\nmod p2752_mid;\nmod p0001_a;\n",
+        );
+        remove_mod_sorted(&path, "p2752_mid");
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "mod p0001_a;\nmod p2855_b;\n"
+        );
+        fs::remove_file(&path).unwrap();
     }
 }
