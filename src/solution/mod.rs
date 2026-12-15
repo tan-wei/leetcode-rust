@@ -2074,6 +2074,7 @@ mod s2750_ways_to_split_array_into_good_subarrays;
 mod s2751_robot_collisions;
 mod s2760_longest_even_odd_subarray_with_threshold;
 mod s2761_prime_pairs_with_target_sum;
+mod s2762_continuous_subarrays;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
