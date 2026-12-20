@@ -2079,6 +2079,7 @@ mod s2763_sum_of_imbalance_numbers_of_all_subarrays;
 mod s2765_longest_alternating_subarray;
 mod s2766_relocate_marbles;
 mod s2767_partition_string_into_minimum_beautiful_substrings;
+mod s2768_number_of_black_blocks;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
