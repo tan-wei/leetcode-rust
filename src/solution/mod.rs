@@ -2081,6 +2081,7 @@ mod s2766_relocate_marbles;
 mod s2767_partition_string_into_minimum_beautiful_substrings;
 mod s2768_number_of_black_blocks;
 mod s2769_find_the_maximum_achievable_number;
+mod s2770_maximum_number_of_jumps_to_reach_the_last_index;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
