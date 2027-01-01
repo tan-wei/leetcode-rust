@@ -2091,6 +2091,7 @@ mod s2781_length_of_the_longest_valid_substring;
 mod s2784_check_if_array_is_good;
 mod s2785_sort_vowels_in_a_string;
 mod s2786_visit_array_positions_to_maximize_score;
+mod s2787_ways_to_express_an_integer_as_sum_of_powers;
 mod s2855_minimum_right_shifts_to_sort_the_array;
 mod s2856_minimum_array_length_after_pair_removals;
 mod s2857_count_pairs_of_points_with_distance_k;
